@@ -11,6 +11,12 @@ namespace Aurora.Configs
         #region Properties
         public T Configuration { get; set; }
         #endregion
+        #region Private Members
+        /// <summary>
+        /// path of the file that was damaged when it was loaded, it is copied before it is overwritten
+        /// </summary>
+        private string? m_DamagedFile;
+        #endregion
         #region To life and die in starlight
         public ConfigJson(ConfigType type, string configLocation) : base(type, configLocation) { }
         public ConfigJson(ConfigType type, string configLocation, string configFile) : base(type, configLocation, configFile) { }
@@ -18,11 +24,17 @@ namespace Aurora.Configs
         #region Public Methods          
         public T Load()
         {
+            m_DamagedFile = null;
             try
             {   
                 if (File.Exists(ConfigFilePath))
                 {
                     string config = File.ReadAllText(ConfigFilePath);
+                    if (!string.IsNullOrWhiteSpace(config) && !JsonSyntax.IsValid(config))
+                    {
+                        m_DamagedFile = ConfigFilePath;
+                        Log.Error($"config {ConfigFilePath} is damaged, a copy will be kept when it is saved");
+                    }
                     Configuration = ServiceStack.Text.JsonSerializer.DeserializeFromString<T>(config);
                 }
             }
@@ -52,6 +64,7 @@ namespace Aurora.Configs
         {
             try
             {
+                KeepDamagedFile();
                 using (var stream = File.CreateText(new Uri(ConfigFilePath).LocalPath))
                 {
                     string json = JsonSerializer.SerializeToString<T>(Configuration);
@@ -63,6 +76,18 @@ namespace Aurora.Configs
             {
                 Log.Error(ex, "Error saving config {0}", ex);
             }
+        }
+        /// <summary>
+        /// Copy the damaged file before it is overwritten. If this fails, the exception prevents the overwriting.
+        /// </summary>
+        private void KeepDamagedFile()
+        {
+            if (m_DamagedFile == null || m_DamagedFile != ConfigFilePath || !File.Exists(m_DamagedFile))
+                return;
+            string copy = $"{m_DamagedFile}.damaged-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
+            File.Copy(m_DamagedFile, copy);
+            m_DamagedFile = null;
+            Log.Warn($"damaged config kept as {copy}");
         }
         public void Save(ConfigType type, string configLocation, string configFilename = null)
         {
