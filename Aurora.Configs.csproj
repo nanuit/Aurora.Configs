@@ -5,7 +5,7 @@
 		<AssemblyName>Aurora.Configs</AssemblyName>
 		<RootNamespace>Aurora.Configs</RootNamespace>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<VersionPrefix>1.0.9</VersionPrefix>
+		<VersionPrefix>1.0.10</VersionPrefix>
 		<PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>False</PackageRequireLicenseAcceptance>
 		<ImplicitUsings>disable</ImplicitUsings>

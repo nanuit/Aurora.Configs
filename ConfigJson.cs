@@ -65,7 +65,7 @@ namespace Aurora.Configs
             try
             {
                 KeepDamagedFile();
-                using (var stream = File.CreateText(new Uri(ConfigFilePath).LocalPath))
+                using (var stream = File.CreateText(GetLocalPath()))
                 {
                     string json = JsonSerializer.SerializeToString<T>(Configuration);
                     json = json.IndentJson();
@@ -76,6 +76,14 @@ namespace Aurora.Configs
             {
                 Log.Error(ex, "Error saving config {0}", ex);
             }
+        }
+        /// <summary>
+        /// Only an address with "file:" is converted: in a usual path the conversion would change names with "%41" or "%20"
+        /// and the file would be stored somewhere else.
+        /// </summary>
+        private string GetLocalPath()
+        {
+            return ConfigFilePath.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? new Uri(ConfigFilePath).LocalPath : ConfigFilePath;
         }
         /// <summary>
         /// Copy the damaged file before it is overwritten. If this fails, the exception prevents the overwriting.
